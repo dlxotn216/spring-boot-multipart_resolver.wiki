@@ -54,7 +54,7 @@ Spring boot에서 왜 StandardServletMultipartResolver 설정이 CommonsMultipar
 
 
 아래 옵션에 따라 클래스패스에 StandardServletMultipartResolver이 있으면 MultipartAutoConfiguration 이 활성화 된다
-@ConditionalOnClass({ Servlet.class, StandardServletMultipartResolver.class, MultipartConfigElement.class })
+`@ConditionalOnClass({ Servlet.class, StandardServletMultipartResolver.class, MultipartConfigElement.class })`
 
 
 한 가지 의문점은 문제의 재현을 위해 나의 집에서 테스트를 하였을 땐 이상하게도 CommonsMultipartResolver를 잘 사용한다는점
@@ -65,7 +65,7 @@ Spring boot에서 왜 StandardServletMultipartResolver 설정이 CommonsMultipar
 
 
 이러한 증상을 예방하기 위해선 Spring boot에서 CommonsMultipartResolver를 사용 할 경우 아래 설정을 반드시 @SpringBootApplication 아래에 지정 해주어야 한다.
-@EnableAutoConfiguration(exclude = {MultipartAutoConfiguration.class}) 
+`@EnableAutoConfiguration(exclude = {MultipartAutoConfiguration.class}) `
 
 
 결과적으로 CommonsMultipartResolver를 설정 해주었으나 StandardServletMultipartResolver로 실행 흐름이 탔던 문제 및
