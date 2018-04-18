@@ -75,59 +75,57 @@ CommonsMultipartResolver로 제대로 실행 흐름이 탔으나 fileItem이 0�
 개발 환경이라던지 다양한 환경에 따라서 증상은 다르게 나타날 것으로 생각 된다.
 
 
-* StandardServletMultipartResolver를 사용하려 할 경우 톰캣과 같이 인코딩을 자동 처리해주는 경우를 제외하고는
-파일 외의 파라미터 값들이 인코딩 되지 않아 깨지는 현상을 주의.
+* StandardServletMultipartResolver를 사용하려 할 경우 톰캣과 같이 인코딩을 자동 처리해주는 경우를 제외하고는 파일 외의 파라미터 값들이 인코딩 되지 않아 깨지는 현상을 주의.
 * 그냥 최신 WAS를 쓰면 문제도 없지 않을까?
 
 
 
 
-------------------------------추가내용---------------------------------------
+추가 내용
+
 CommonsMultipartResolver를 사용하며 MultipartAutoConfiguration 옵션을 끄지 않았을 때
 로직을 확인해보면 FileUploadBase 클래스에서 findNextItem 메소드를 호출하여 Multipart 들을 찾는데
 multi.skipPreamble() 메소드에서 false를 반환하여 아무런 fileItem을 반환하지 않는다.
-`
- private boolean findNextItem() throws IOException {
-            if (eof) {
-                return false;
-            }
-            if (currentItem != null) {
-                currentItem.close();
-                currentItem = null;
-            }
-            for (;;) {
-                boolean nextPart;
-                if (skipPreamble) {
-                    **nextPart = multi.skipPreamble();**
-                } else {
 
-`
+private boolean findNextItem() throws IOException {
+    if (eof) {
+        return false;
+    }
+
+    if (currentItem != null) {
+        currentItem.close();
+        currentItem = null;
+    }
+
+    for (;;) {
+        boolean nextPart;
+
+        if (skipPreamble) {
+            nextPart = multi.skipPreamble();
+
+
 
 따라서 아래의 루프가 동작하지 않는다.
-`
-**for (FileItem fileItem : fileItems) {**
-     if (fileItem.isFormField()) {
-	String value;
-	String partEncoding = determineEncoding(fileItem.getContentType(), encoding);
-`
+
+for (FileItem fileItem : fileItems) {
+    if (fileItem.isFormField()) {
+        String value;
+        String partEncoding = determineEncoding(fileItem.getContentType(), encoding);
+
 
 skipPreamble 메소드 내부는 아래와 같은데 discardBodyData 메소드 호출 중 **MalformedStreamException**이 발생하여
 false를 리턴하기 때문이다.
 
-`
 public boolean skipPreamble() throws IOException {
-    // First delimiter may be not preceeded with a CRLF.
     System.arraycopy(boundary, 2, boundary, 0, boundary.length - 2);
     boundaryLength = boundary.length - 2;
+
     try {
-        // Discard all data up to the delimiter.
         discardBodyData();
 
-        // Read boundary - if succeeded, the stream contains an
-        // encapsulation.
         return readBoundary();
     } catch (MalformedStreamException e) {
-        **return false;**
+        return false;
     } finally {
         // Restore delimiter.
         System.arraycopy(boundary, 0, boundary, 2, boundary.length - 2);
@@ -136,15 +134,15 @@ public boolean skipPreamble() throws IOException {
         boundary[1] = LF;
     }
 }
-`
 
 discardBodyData 메소드의 JavaDoc을 확인하면 아래와 같은 구절이 있는데
-`@throws MalformedStreamException if the stream ends unexpectedly.`
+@throws MalformedStreamException if the stream ends unexpectedly.
 Stream이 예기치 못하게 닫혔을 경우 발생하는 예외이다.
 
 예상하기론 아래 설정을 적용하지 않으면 Multipart에 대한 requestBody의 input stream이 
 CommonsMultipartResolver에서 사용하는 형식대로 들어오지 않는 것 같다.
-`@EnableAutoConfiguration(exclude = {MultipartAutoConfiguration.class})`
+
+@EnableAutoConfiguration(exclude = {MultipartAutoConfiguration.class})
 
 
 
